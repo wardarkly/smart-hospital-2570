@@ -153,8 +153,8 @@ function HospitalTab({ settings }: { settings: AppSettings }) {
   return (
     <section className="card card-pad space-y-6">
       <div className="grid gap-5 lg:grid-cols-2">
-        <LogoSlot kind="logo" title="โลโก้โรงพยาบาล" path={settings.hospital.logoPath} hint="แสดงบน Header, Dashboard, เอกสาร PDF และสไลด์" />
-        <LogoSlot kind="secondaryLogo" title="โลโก้หน่วยงานต้นสังกัด (ทางเลือก)" path={settings.hospital.secondaryLogoPath} hint="เช่น ตราสำนักงานสาธารณสุขจังหวัด — แสดงคู่กับโลโก้โรงพยาบาล" />
+        <LogoSlot kind="logo" title="โลโก้โรงพยาบาล" path={settings.hospital.logoPath} hint="แสดงบน Header, Dashboard, เอกสาร PDF และสไลด์" onPathChange={(logoPath) => s.set({ logoPath })} />
+        <LogoSlot kind="secondaryLogo" title="โลโก้หน่วยงานต้นสังกัด (ทางเลือก)" path={settings.hospital.secondaryLogoPath} hint="เช่น ตราสำนักงานสาธารณสุขจังหวัด — แสดงคู่กับโลโก้โรงพยาบาล" onPathChange={(secondaryLogoPath) => s.set({ secondaryLogoPath })} />
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {F('nameTh', 'ชื่อโรงพยาบาล (ภาษาไทย) *')}
@@ -181,7 +181,7 @@ function HospitalTab({ settings }: { settings: AppSettings }) {
   );
 }
 
-function LogoSlot({ kind, title, path, hint }: { kind: 'logo' | 'secondaryLogo'; title: string; path: string; hint: string }) {
+function LogoSlot({ kind, title, path, hint, onPathChange }: { kind: 'logo' | 'secondaryLogo'; title: string; path: string; hint: string; onPathChange: (path: string) => void }) {
   const router = useRouter();
   const ref = useRef<HTMLInputElement>(null);
   const upload = async (f: File) => {
@@ -189,7 +189,8 @@ function LogoSlot({ kind, title, path, hint }: { kind: 'logo' | 'secondaryLogo';
     fd.set('kind', kind);
     fd.set('file', f);
     try {
-      await api('/api/settings/upload', { method: 'POST', body: fd });
+      const result = await api<{ path: string }>('/api/settings/upload', { method: 'POST', body: fd });
+      onPathChange(result.path);
       toast('อัปโหลดโลโก้แล้ว');
       router.refresh();
     } catch (e) {
@@ -200,6 +201,7 @@ function LogoSlot({ kind, title, path, hint }: { kind: 'logo' | 'secondaryLogo';
     if (!(await confirm({ title: 'ลบโลโก้นี้?', danger: true, confirmText: 'ลบ' }))) return;
     try {
       await api(`/api/settings/upload?kind=${kind}`, { method: 'DELETE' });
+      onPathChange('');
       router.refresh();
     } catch (e) {
       alertError(e);

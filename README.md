@@ -160,6 +160,68 @@ storage/       evidence/ branding/ fonts/ backups/ db-config.json  (ไม่อ
 
 ---
 
+## Deploy with Docker
+
+The Docker Compose setup runs the Next.js application and MySQL 8.4. On first startup, it waits for MySQL to become healthy, creates the schema, and imports the default criteria. The MySQL server uses Thailand time (`+07:00`).
+
+### Requirements
+
+- Docker Engine with the Docker Compose plugin, or Docker Desktop with Compose
+- Ports `3000` and `3306` available if you use the default port mapping (MySQL is only exposed inside the Compose network)
+
+### Configure and start
+
+Copy `.env.example` to `.env`, then set strong passwords before starting the services:
+
+```dotenv
+DB_NAME=smart_hospital_db
+DB_USER=smart_user
+DB_PASSWORD=replace_with_a_strong_database_password
+MYSQL_ROOT_PASSWORD=replace_with_a_strong_root_password
+APP_PORT=3000
+```
+
+`DB_HOST` is set to the Compose service name `mysql` for the app container. Do not set it to `localhost` there. Start the app and database from the project directory:
+
+```bash
+docker compose up -d --build
+```
+
+Open <http://localhost:3000>. Check startup and database initialization with:
+
+```bash
+docker compose ps
+docker compose logs -f app
+```
+
+The app automatically runs `npm run db:init` before starting Next.js. This creates the tables and imports/updates the bundled criteria while preserving existing assessment data.
+
+### Persistent data and maintenance
+
+Compose stores MySQL data in the `mysql_data` volume and uploaded files, logos, fonts, and database connection settings in the `app_storage` volume. These volumes remain when containers are recreated or stopped.
+
+```bash
+# Stop containers; keep all data
+docker compose down
+
+# Start again
+docker compose up -d
+
+# Follow application logs
+docker compose logs -f app
+```
+
+To remove the database and uploaded files permanently, use `docker compose down --volumes`. Back up important data before doing this. Do not commit `.env` or database backups to Git.
+
+### Update the application
+
+After pulling a new version of the project, rebuild and restart the app:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
 ## License
 
 เผยแพร่ภายใต้สัญญาอนุญาต [MIT](LICENSE) — นำไปใช้ แก้ไข และเผยแพร่ต่อได้ โดยคงข้อความลิขสิทธิ์ไว้
