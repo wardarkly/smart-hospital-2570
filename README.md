@@ -160,18 +160,32 @@ storage/       evidence/ branding/ fonts/ backups/ db-config.json  (ไม่อ
 
 ---
 
-## Deploy with Docker
+## ติดตั้งและใช้งานด้วย Docker
 
-The Docker Compose setup runs the Next.js application and MySQL 8.4. On first startup, it waits for MySQL to become healthy, creates the schema, and imports the default criteria. The MySQL server uses Thailand time (`+07:00`).
+Docker Compose จะรันแอป Next.js พร้อม MySQL 8.4 เมื่อเริ่มระบบครั้งแรก แอปจะรอจนกว่า MySQL จะพร้อมใช้งาน จากนั้นสร้าง schema และนำเข้าข้อมูลเกณฑ์เริ่มต้นให้อัตโนมัติ โดยตั้งเวลา MySQL เป็นเวลาไทย (`+07:00`)
 
-### Requirements
+### สิ่งที่ต้องเตรียม
 
-- Docker Engine with the Docker Compose plugin, or Docker Desktop with Compose
-- Ports `3000` and `3306` available if you use the default port mapping (MySQL is only exposed inside the Compose network)
+- Docker Engine พร้อม Docker Compose plugin หรือ Docker Desktop ที่มี Compose
+- พอร์ต `3000` ต้องว่างสำหรับเข้าใช้งานเว็บ ส่วน MySQL ใช้สื่อสารภายใน Docker Compose และไม่ได้เปิดพอร์ตออกสู่เครื่อง host
 
-### Configure and start
+### ตั้งค่าและเริ่มระบบ
 
-Copy `.env.example` to `.env`, then set strong passwords before starting the services:
+คัดลอกไฟล์ `.env.example` เป็น `.env` แล้วกำหนดรหัสผ่านที่คาดเดายากก่อนเริ่มใช้งาน
+
+บน Linux หรือ macOS:
+
+```bash
+cp .env.example .env
+```
+
+บน Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+เปิดไฟล์ `.env` แล้วกำหนดค่าอย่างน้อยดังนี้:
 
 ```dotenv
 DB_NAME=smart_hospital_db
@@ -181,41 +195,41 @@ MYSQL_ROOT_PASSWORD=replace_with_a_strong_root_password
 APP_PORT=3000
 ```
 
-`DB_HOST` is set to the Compose service name `mysql` for the app container. Do not set it to `localhost` there. Start the app and database from the project directory:
+ในคอนเทนเนอร์ แอปเชื่อมต่อฐานข้อมูลผ่านชื่อ service `mysql` ซึ่งกำหนดไว้ใน `docker-compose.yml` อยู่แล้ว ไม่ต้องเปลี่ยนเป็น `localhost` จากนั้นเปิด Terminal ในโฟลเดอร์โปรเจกต์ แล้วสั่ง:
 
 ```bash
 docker compose up -d --build
 ```
 
-Open <http://localhost:3000>. Check startup and database initialization with:
+เมื่อเริ่มระบบสำเร็จ เปิดเว็บที่ <http://localhost:3000> ตรวจสอบสถานะคอนเทนเนอร์และ log ได้ด้วยคำสั่ง:
 
 ```bash
 docker compose ps
 docker compose logs -f app
 ```
 
-The app automatically runs `npm run db:init` before starting Next.js. This creates the tables and imports/updates the bundled criteria while preserving existing assessment data.
+ก่อนเริ่ม Next.js ระบบจะรัน `npm run db:init` เพื่อสร้างตารางและนำเข้าหรืออัปเดตเกณฑ์จากไฟล์ที่มากับโปรเจกต์ การนำเข้าเกณฑ์จะเก็บผลประเมินเดิมไว้
 
-### Persistent data and maintenance
+### ข้อมูลถาวรและการดูแลระบบ
 
-Compose stores MySQL data in the `mysql_data` volume and uploaded files, logos, fonts, and database connection settings in the `app_storage` volume. These volumes remain when containers are recreated or stopped.
+Compose เก็บข้อมูล MySQL ใน volume `mysql_data` และเก็บไฟล์ที่อัปโหลด เช่น โลโก้ ฟอนต์ รวมถึงค่าการเชื่อมต่อฐานข้อมูล ใน volume `app_storage` ข้อมูลใน volume จะยังอยู่เมื่อหยุดหรือสร้างคอนเทนเนอร์ใหม่
 
 ```bash
-# Stop containers; keep all data
+# หยุดคอนเทนเนอร์ โดยเก็บข้อมูลไว้
 docker compose down
 
-# Start again
+# เริ่มระบบอีกครั้ง
 docker compose up -d
 
-# Follow application logs
+# ติดตาม log ของแอป
 docker compose logs -f app
 ```
 
-To remove the database and uploaded files permanently, use `docker compose down --volumes`. Back up important data before doing this. Do not commit `.env` or database backups to Git.
+หากต้องการลบฐานข้อมูลและไฟล์ที่อัปโหลดทั้งหมดอย่างถาวร ให้ใช้ `docker compose down --volumes` ควรสำรองข้อมูลที่สำคัญก่อน และห้าม commit ไฟล์ `.env` หรือไฟล์สำรองฐานข้อมูลขึ้น Git
 
-### Update the application
+### อัปเดตแอป
 
-After pulling a new version of the project, rebuild and restart the app:
+หลังดึงโค้ดเวอร์ชันใหม่ ให้ build และเริ่มคอนเทนเนอร์แอปใหม่ด้วยคำสั่ง:
 
 ```bash
 git pull
